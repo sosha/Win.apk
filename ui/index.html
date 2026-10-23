@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows Android F-Droid Launcher</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="title">WinAndroid</span>
+                    <span class="subtitle">F-Droid Runner</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="store">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span>Marketplace</span>
+                </button>
+
+                <button class="nav-item" data-tab="installed">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span>My Apps</span>
+                </button>
+
+                <button class="nav-item" data-tab="downloads">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Downloads</span>
+                    <span class="badge" id="download-badge">0</span>
+                </button>
+
+                <button class="nav-item" data-tab="settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Settings</span>
+                </button>
+            </nav>
+
+            <div class="runtime-status-card">
+                <div class="status-indicator" id="status-dot"></div>
+                <div class="status-details">
+                    <span class="status-title">Android Runtime</span>
+                    <span class="status-state" id="status-text">Checking...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="top-bar">
+                <div class="search-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search F-Droid apps by name, package, or keyword...">
+                </div>
+
+                <div class="user-actions">
+                    <button class="btn btn-secondary" id="refresh-index-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        <span>Refresh Repo</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Tab 1: Marketplace Grid -->
+            <section class="tab-view active" id="tab-store">
+                <div class="section-header">
+                    <h2>F-Droid Application Store</h2>
+                    <span class="app-count" id="app-count-text">Loading catalog...</span>
+                </div>
+
+                <div class="category-pills">
+                    <button class="pill active" data-category="all">All Apps</button>
+                    <button class="pill" data-category="tools">Tools</button>
+                    <button class="pill" data-category="internet">Internet</button>
+                    <button class="pill" data-category="media">Media & Audio</button>
+                    <button class="pill" data-category="games">Games</button>
+                    <button class="pill" data-category="security">Security</button>
+                </div>
+
+                <div class="app-grid" id="app-grid">
+                    <!-- Dynamic App Cards rendered by app.js -->
+                </div>
+            </section>
+
+            <!-- Tab 2: My Installed Apps -->
+            <section class="tab-view" id="tab-installed">
+                <div class="section-header">
+                    <h2>Installed Applications</h2>
+                    <span class="app-count" id="installed-count-text">0 apps installed</span>
+                </div>
+                <div class="app-grid" id="installed-app-grid">
+                    <div class="empty-state">
+                        <p>No Android applications installed yet.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3: Downloads -->
+            <section class="tab-view" id="tab-downloads">
+                <div class="section-header">
+                    <h2>Active & Completed Downloads</h2>
+                </div>
+                <div class="queue-list" id="queue-list">
+                    <div class="empty-state">
+                        <p>Download queue is empty.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 4: Settings -->
+            <section class="tab-view" id="tab-settings">
+                <div class="section-header">
+                    <h2>Settings & Runtime Configuration</h2>
+                </div>
+                <div class="settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <span class="setting-title">ADB Connection Port</span>
+                            <span class="setting-desc">Port used to connect to background Android runtime</span>
+                        </div>
+                        <input type="number" id="setting-port" value="58526" class="input-field">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <span class="setting-title">Auto-start Android Subsystem</span>
+                            <span class="setting-desc">Automatically launch background runtime on application start</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="setting-autostart" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- App Detail Modal -->
+    <div class="modal-backdrop" id="app-modal">
+        <div class="modal-card">
+            <button class="modal-close" id="modal-close-btn">&times;</button>
+            <div class="modal-header">
+                <div class="modal-icon" id="modal-app-icon">FD</div>
+                <div class="modal-title-group">
+                    <h3 id="modal-app-title">App Title</h3>
+                    <span class="modal-package" id="modal-app-package">com.example.app</span>
+                    <span class="version-badge" id="modal-app-version">v1.0.0</span>
+                </div>
+            </div>
+            <p class="modal-summary" id="modal-app-summary">App summary text...</p>
+            <div class="modal-actions">
+                <button class="btn btn-primary" id="modal-install-btn">Install Application</button>
+                <button class="btn btn-secondary" id="modal-launch-btn" style="display: none;">Launch App</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
