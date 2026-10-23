@@ -1,5 +1,7 @@
-use std::process::Command;
 use std::path::Path;
+use std::process::{Child, Command};
+use std::thread;
+use std::time::Duration;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -10,6 +12,8 @@ pub enum AdbError {
     CommandFailed(String),
     #[error("No active Android device found")]
     DeviceNotFound,
+    #[error("Connection timed out after {0} retries")]
+    ConnectionTimeout(u32),
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +45,26 @@ impl AdbManager {
             cmd.arg("-s").arg(id);
         }
         cmd
+    }
+
+    pub fn connect(&self, addr: &str) -> Result<bool, AdbError> {
+        let mut cmd = Command::new(&self.adb_path);
+        cmd.arg("connect").arg(addr);
+
+        let output = cmd.output()?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        Ok(output.status.success() && (stdout.contains("connected") || stdout.contains("already connected")))
+    }
+
+    pub fn connect_with_retry(&self, addr: &str, max_retries: u32, delay_ms: u64) -> Result<bool, AdbError> {
+        for attempt in 1..=max_retries {
+            tracing::info!("Connecting to ADB device at {} (attempt {}/{})", addr, attempt, max_retries);
+            if let Ok(true) = self.connect(addr) {
+                return Ok(true);
+            }
+            thread::sleep(Duration::from_millis(delay_ms));
+        }
+        Err(AdbError::ConnectionTimeout(max_retries))
     }
 
     pub fn check_device_online(&self) -> Result<bool, AdbError> {
@@ -83,7 +107,6 @@ impl AdbManager {
         if let Some(act) = activity_name {
             cmd.arg("am").arg("start").arg("-n").arg(format!("{}/{}", package_name, act));
         } else {
-            // Fallback launch via monkey intent category
             cmd.arg("monkey")
                 .arg("-p")
                 .arg(package_name)
@@ -121,6 +144,29 @@ impl AdbManager {
     }
 }
 
+pub struct ScrcpyManager {
+    scrcpy_path: String,
+}
+
+impl ScrcpyManager {
+    pub fn new(scrcpy_path: impl Into<String>) -> Self {
+        Self {
+            scrcpy_path: scrcpy_path.into(),
+        }
+    }
+
+    pub fn launch_display(&self, serial: &str, window_title: &str) -> Result<Child, AdbError> {
+        let mut cmd = Command::new(&self.scrcpy_path);
+        cmd.arg(format!("--serial={}", serial))
+            .arg(format!("--window-title={}", window_title))
+            .arg("--always-on-top")
+            .arg("--no-audio");
+
+        let child = cmd.spawn()?;
+        Ok(child)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +176,11 @@ mod tests {
         let mgr = AdbManager::new("adb").with_device_id("127.0.0.1:58526");
         assert_eq!(mgr.adb_path(), "adb");
         assert_eq!(mgr.device_id.as_deref(), Some("127.0.0.1:58526"));
+    }
+
+    #[test]
+    fn test_scrcpy_manager_creation() {
+        let scrcpy = ScrcpyManager::new("scrcpy");
+        assert_eq!(scrcpy.scrcpy_path, "scrcpy");
     }
 }
