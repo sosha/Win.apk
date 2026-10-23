@@ -192,6 +192,74 @@
         </div>
     </div>
 
+    <!-- First Run Setup & Onboarding Modal -->
+    <div class="modal-backdrop active" id="first-run-modal">
+        <div class="modal-card first-run-card">
+            <div class="modal-header">
+                <div class="modal-icon" style="background: linear-gradient(135deg, #0078d4, #00b4d8);">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </div>
+                <div class="modal-title-group">
+                    <h3>First-Run Initialization</h3>
+                    <span class="modal-package">Downloading Dependencies & Storage Setup</span>
+                </div>
+            </div>
+
+            <p class="modal-summary">
+                To run Android applications seamlessly on your Windows machine, WinAndroid will download required portable tools and create local storage directories:
+            </p>
+
+            <div class="download-manifest-list">
+                <div class="manifest-item">
+                    <div class="manifest-icon">🛠️</div>
+                    <div class="manifest-details">
+                        <span class="manifest-title">Android Platform Tools (ADB Bridge)</span>
+                        <span class="manifest-size">~12 MB • Official Google Android SDK</span>
+                        <code class="manifest-path">%LOCALAPPDATA%\WinAndroidFDroid\runtime\platform-tools\</code>
+                    </div>
+                </div>
+
+                <div class="manifest-item">
+                    <div class="manifest-icon">📺</div>
+                    <div class="manifest-details">
+                        <span class="manifest-title">Scrcpy Display & Audio Streamer</span>
+                        <span class="manifest-size">~3.5 MB • Low-latency windowed view engine</span>
+                        <code class="manifest-path">%LOCALAPPDATA%\WinAndroidFDroid\runtime\scrcpy\</code>
+                    </div>
+                </div>
+
+                <div class="manifest-item">
+                    <div class="manifest-icon">🛒</div>
+                    <div class="manifest-details">
+                        <span class="manifest-title">F-Droid Repository Index (v2)</span>
+                        <span class="manifest-size">~5 MB • App catalog & metadata cache</span>
+                        <code class="manifest-path">%LOCALAPPDATA%\WinAndroidFDroid\cache\index-v2.json</code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="first-run-progress-box" id="first-run-progress-box" style="display: none;">
+                <div class="progress-info">
+                    <span id="first-run-status-text">Downloading Android Platform Tools...</span>
+                    <span id="first-run-percent-text">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="first-run-progress-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-primary" id="start-setup-btn" style="width: 100%;">
+                    <span>Begin Initialization & Setup</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>

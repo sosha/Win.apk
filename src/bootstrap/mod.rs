@@ -35,6 +35,7 @@ pub struct AppConfig {
     pub runtime_port: u16,
     pub auto_start_runtime: bool,
     pub adb_path: PathBuf,
+    pub first_run_completed: bool,
 }
 
 impl Default for AppConfig {
@@ -43,6 +44,7 @@ impl Default for AppConfig {
             runtime_port: 58526,
             auto_start_runtime: true,
             adb_path: PathBuf::from("adb"),
+            first_run_completed: false,
         }
     }
 }
@@ -137,7 +139,6 @@ impl BootstrapManager {
             }
         }
 
-        // Verify ZIP / APK contains META-INF directory with signature files (.RSA / .DSA / .EC / MANIFEST.MF)
         let file = File::open(apk_path)?;
         let mut archive = zip::ZipArchive::new(file)
             .map_err(|e| BootstrapError::Extraction(e.to_string()))?;
@@ -273,11 +274,14 @@ mod tests {
         // Test Config
         let mut config = mgr.load_config().unwrap();
         assert_eq!(config.runtime_port, 58526);
+        assert!(!config.first_run_completed);
         config.runtime_port = 58527;
+        config.first_run_completed = true;
         mgr.save_config(&config).unwrap();
 
         let reloaded = mgr.load_config().unwrap();
         assert_eq!(reloaded.runtime_port, 58527);
+        assert!(reloaded.first_run_completed);
 
         // Test Sha256 computation
         let dummy_file = temp_dir.path().join("test.txt");

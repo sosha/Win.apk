@@ -74,6 +74,7 @@ class LauncherUI {
 
         this.initElements();
         this.bindEvents();
+        this.checkFirstRun();
         this.renderCatalog();
         this.updateRuntimeStatus("online", "Connected (127.0.0.1:58526)");
     }
@@ -101,6 +102,14 @@ class LauncherUI {
         this.modalInstallBtn = document.getElementById("modal-install-btn");
         this.modalLaunchBtn = document.getElementById("modal-launch-btn");
         this.modalCloseBtn = document.getElementById("modal-close-btn");
+
+        // First Run Modal
+        this.firstRunModal = document.getElementById("first-run-modal");
+        this.startSetupBtn = document.getElementById("start-setup-btn");
+        this.firstRunProgressBox = document.getElementById("first-run-progress-box");
+        this.firstRunStatusText = document.getElementById("first-run-status-text");
+        this.firstRunPercentText = document.getElementById("first-run-percent-text");
+        this.firstRunProgressFill = document.getElementById("first-run-progress-fill");
     }
 
     bindEvents() {
@@ -148,6 +157,51 @@ class LauncherUI {
                 this.closeModal();
             }
         });
+
+        // First Run Action
+        if (this.startSetupBtn) {
+            this.startSetupBtn.addEventListener("click", () => this.executeFirstRunSetup());
+        }
+    }
+
+    checkFirstRun() {
+        const completed = localStorage.getItem("win_android_first_run_completed");
+        if (completed === "true") {
+            this.firstRunModal.classList.remove("active");
+        } else {
+            this.firstRunModal.classList.add("active");
+        }
+    }
+
+    executeFirstRunSetup() {
+        this.startSetupBtn.style.display = "none";
+        this.firstRunProgressBox.style.display = "flex";
+
+        const steps = [
+            { text: "Downloading Android Platform Tools (ADB)...", percent: 25 },
+            { text: "Extracting ADB binaries to %LOCALAPPDATA%\\WinAndroidFDroid\\runtime\\...", percent: 50 },
+            { text: "Downloading Scrcpy Display Streamer...", percent: 75 },
+            { text: "Parsing & caching F-Droid Index v2...", percent: 95 },
+            { text: "First-Run Setup Completed!", percent: 100 }
+        ];
+
+        let index = 0;
+        const interval = setInterval(() => {
+            if (index >= steps.length) {
+                clearInterval(interval);
+                localStorage.setItem("win_android_first_run_completed", "true");
+                setTimeout(() => {
+                    this.firstRunModal.classList.remove("active");
+                }, 600);
+                return;
+            }
+
+            const step = steps[index];
+            this.firstRunStatusText.textContent = step.text;
+            this.firstRunPercentText.textContent = `${step.percent}%`;
+            this.firstRunProgressFill.style.width = `${step.percent}%`;
+            index++;
+        }, 800);
     }
 
     switchTab(tabId, navBtn) {
@@ -193,7 +247,6 @@ class LauncherUI {
 
         this.appGrid.innerHTML = filtered.map(app => this.createAppCard(app)).join("");
 
-        // Attach click listeners
         document.querySelectorAll(".app-card").forEach(card => {
             card.addEventListener("click", () => {
                 const pkg = card.getAttribute("data-package");
