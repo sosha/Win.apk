@@ -150,6 +150,23 @@ Week 4: Single-EXE Packaging, Optimization & Testing
 
 ---
 
+## 6. Production Readiness Roadmap & Pending Backlog
+
+To elevate this application from MVP to a production-grade commercial release, the following backlog items are defined and tracked under `.github/ISSUES/`:
+
+| Issue | Title | Scope Summary |
+| :--- | :--- | :--- |
+| **[#01](./.github/ISSUES/01_bootstrap_asset_extractor.md)** | Bootstrap Engine & Asset Extractor | Download, checksum verification, ZIP/TAR extraction. |
+| **[#02](./.github/ISSUES/02_tauri_react_marketplace_ui.md)** | Tauri + React Marketplace UI | App discovery UI, category grid, Tauri IPC bindings. |
+| **[#03](./.github/ISSUES/03_adb_lifecycle_retry_scrcpy_integration.md)** | ADB Retries & Scrcpy Manager | Exponential backoff connection retries & display streaming. |
+| **[#04](./.github/ISSUES/04_single_exe_bundling_e2e_testing.md)** | Single-EXE Packaging & CI/CD | GitHub Actions release build workflow & integration tests. |
+| **[#05](./.github/ISSUES/05_security_apk_signature_verification.md)** | APK Signature & JAR Integrity Verification | Cryptographic verification of downloaded APKs against F-Droid index signatures. |
+| **[#06](./.github/ISSUES/06_automated_app_update_manager.md)** | Background App Auto-Update Manager | Periodic update checks, version comparisons, silent bulk updates via ADB. |
+| **[#07](./.github/ISSUES/07_audio_input_forwarding_driver.md)** | Audio Forwarding & Gamepad Input Mapping | WASAPI audio capture & virtual XInput controller mapping for Scrcpy display views. |
+| **[#08](./.github/ISSUES/08_code_signing_windows_installer.md)** | EV Code Signing & Single-EXE Installer | Windows Authenticode code signing setup, NSIS installer, SmartScreen trust building. |
+
+---
+
 ## Running the Included Proof-of-Concept
 
 The repository includes a complete, fully tested Rust proof-of-concept demonstrating F-Droid v1/v2 parsing, ADB lifecycle orchestration, and bootstrap environment management.
