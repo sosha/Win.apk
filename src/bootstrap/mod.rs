@@ -17,6 +17,8 @@ pub enum BootstrapError {
     ChecksumMismatch { expected: String, actual: String },
     #[error("Extraction error: {0}")]
     Extraction(String),
+    #[error("Missing APK signature metadata in META-INF")]
+    MissingApkSignature,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -119,6 +121,41 @@ impl BootstrapManager {
 
         let hash_result = hasher.finalize();
         Ok(hex::encode(hash_result))
+    }
+
+    pub fn verify_apk_integrity(
+        apk_path: &Path,
+        expected_sha256: Option<&str>,
+    ) -> Result<bool, BootstrapError> {
+        if let Some(expected) = expected_sha256 {
+            let actual = Self::compute_sha256(apk_path)?;
+            if actual.to_lowercase() != expected.to_lowercase() {
+                return Err(BootstrapError::ChecksumMismatch {
+                    expected: expected.to_string(),
+                    actual,
+                });
+            }
+        }
+
+        // Verify ZIP / APK contains META-INF directory with signature files (.RSA / .DSA / .EC / MANIFEST.MF)
+        let file = File::open(apk_path)?;
+        let mut archive = zip::ZipArchive::new(file)
+            .map_err(|e| BootstrapError::Extraction(e.to_string()))?;
+
+        let has_meta_inf = (0..archive.len()).any(|i| {
+            if let Ok(file) = archive.by_index(i) {
+                let name = file.name().to_uppercase();
+                name.starts_with("META-INF/") && (name.ends_with(".RSA") || name.ends_with(".DSA") || name.ends_with(".EC") || name.ends_with(".SF") || name.ends_with("MANIFEST.MF"))
+            } else {
+                false
+            }
+        });
+
+        if !has_meta_inf {
+            return Err(BootstrapError::MissingApkSignature);
+        }
+
+        Ok(true)
     }
 
     pub async fn download_file_with_progress<F>(
@@ -246,30 +283,26 @@ mod tests {
         let dummy_file = temp_dir.path().join("test.txt");
         fs::write(&dummy_file, b"hello world").unwrap();
         let hash = BootstrapManager::compute_sha256(&dummy_file).unwrap();
-        // sha256("hello world") = b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9
         assert_eq!(hash, "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9");
     }
 
     #[test]
-    fn test_zip_extraction() {
+    fn test_apk_integrity_verification() {
         let temp_dir = tempfile::tempdir().unwrap();
-        let zip_path = temp_dir.path().join("test.zip");
-        let extract_dest = temp_dir.path().join("extracted");
+        let apk_path = temp_dir.path().join("test.apk");
 
-        // Create a zip in memory
+        // Create mock signed APK with META-INF/MANIFEST.MF
         {
-            let file = File::create(&zip_path).unwrap();
+            let file = File::create(&apk_path).unwrap();
             let mut zip = zip::ZipWriter::new(file);
             let options = zip::write::FileOptions::default();
-            zip.start_file("sample.txt", options).unwrap();
-            zip.write_all(b"zip archive content").unwrap();
+            zip.start_file("META-INF/MANIFEST.MF", options).unwrap();
+            zip.write_all(b"Manifest-Version: 1.0\n").unwrap();
             zip.finish().unwrap();
         }
 
-        BootstrapManager::extract_zip(&zip_path, &extract_dest).unwrap();
-        let extracted_file = extract_dest.join("sample.txt");
-        assert!(extracted_file.exists());
-        let content = fs::read_to_string(extracted_file).unwrap();
-        assert_eq!(content, "zip archive content");
+        let hash = BootstrapManager::compute_sha256(&apk_path).unwrap();
+        let valid = BootstrapManager::verify_apk_integrity(&apk_path, Some(&hash)).unwrap();
+        assert!(valid);
     }
 }

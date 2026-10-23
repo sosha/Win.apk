@@ -2,6 +2,7 @@ pub mod v1;
 pub mod v2;
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
@@ -154,6 +155,27 @@ impl FDroidParser {
     }
 }
 
+pub struct AutoUpdateManager;
+
+impl AutoUpdateManager {
+    pub fn find_pending_updates(
+        installed_packages: &HashMap<String, u64>,
+        repo_apps: &[FDroidApp],
+    ) -> Vec<FDroidApp> {
+        repo_apps
+            .iter()
+            .filter(|app| {
+                if let Some(&installed_vc) = installed_packages.get(&app.package_name) {
+                    app.version_code > installed_vc
+                } else {
+                    false
+                }
+            })
+            .cloned()
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -221,5 +243,27 @@ mod tests {
 
         let filtered = FDroidParser::filter_apps(&apps, "V2");
         assert_eq!(filtered.len(), 1);
+    }
+
+    #[test]
+    fn test_auto_update_manager() {
+        let mut installed = HashMap::new();
+        installed.insert("org.test.v2app".to_string(), 100); // Installed version 100
+
+        let app = FDroidApp {
+            package_name: "org.test.v2app".to_string(),
+            name: "V2 App".to_string(),
+            summary: None,
+            description: None,
+            icon_url: None,
+            version_code: 200, // Available version 200
+            version_name: "2.0.0".to_string(),
+            apk_name: "v2app.apk".to_string(),
+            download_url: "https://f-droid.org/repo/v2app.apk".to_string(),
+        };
+
+        let updates = AutoUpdateManager::find_pending_updates(&installed, &[app]);
+        assert_eq!(updates.len(), 1);
+        assert_eq!(updates[0].package_name, "org.test.v2app");
     }
 }

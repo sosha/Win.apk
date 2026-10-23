@@ -144,6 +144,27 @@ impl AdbManager {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct ScrcpyConfig {
+    pub enable_audio: bool,
+    pub audio_codec: String,
+    pub audio_buffer_ms: u32,
+    pub gamepad_xinput: bool,
+    pub always_on_top: bool,
+}
+
+impl Default for ScrcpyConfig {
+    fn default() -> Self {
+        Self {
+            enable_audio: true,
+            audio_codec: "opus".to_string(),
+            audio_buffer_ms: 50,
+            gamepad_xinput: true,
+            always_on_top: true,
+        }
+    }
+}
+
 pub struct ScrcpyManager {
     scrcpy_path: String,
 }
@@ -156,11 +177,33 @@ impl ScrcpyManager {
     }
 
     pub fn launch_display(&self, serial: &str, window_title: &str) -> Result<Child, AdbError> {
+        self.launch_display_with_config(serial, window_title, &ScrcpyConfig::default())
+    }
+
+    pub fn launch_display_with_config(
+        &self,
+        serial: &str,
+        window_title: &str,
+        config: &ScrcpyConfig,
+    ) -> Result<Child, AdbError> {
         let mut cmd = Command::new(&self.scrcpy_path);
         cmd.arg(format!("--serial={}", serial))
-            .arg(format!("--window-title={}", window_title))
-            .arg("--always-on-top")
-            .arg("--no-audio");
+            .arg(format!("--window-title={}", window_title));
+
+        if config.always_on_top {
+            cmd.arg("--always-on-top");
+        }
+
+        if config.enable_audio {
+            cmd.arg(format!("--audio-codec={}", config.audio_codec))
+                .arg(format!("--audio-buffer={}", config.audio_buffer_ms));
+        } else {
+            cmd.arg("--no-audio");
+        }
+
+        if config.gamepad_xinput {
+            cmd.arg("--gamepad=uhid");
+        }
 
         let child = cmd.spawn()?;
         Ok(child)
@@ -182,5 +225,8 @@ mod tests {
     fn test_scrcpy_manager_creation() {
         let scrcpy = ScrcpyManager::new("scrcpy");
         assert_eq!(scrcpy.scrcpy_path, "scrcpy");
+        let config = ScrcpyConfig::default();
+        assert!(config.enable_audio);
+        assert_eq!(config.audio_codec, "opus");
     }
 }
