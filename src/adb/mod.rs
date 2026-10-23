@@ -1,0 +1,134 @@
+use std::process::Command;
+use std::path::Path;
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum AdbError {
+    #[error("ADB execution error: {0}")]
+    Execution(#[from] std::io::Error),
+    #[error("ADB command failed with output: {0}")]
+    CommandFailed(String),
+    #[error("No active Android device found")]
+    DeviceNotFound,
+}
+
+#[derive(Debug, Clone)]
+pub struct AdbManager {
+    adb_path: String,
+    device_id: Option<String>,
+}
+
+impl AdbManager {
+    pub fn new(adb_path: impl Into<String>) -> Self {
+        Self {
+            adb_path: adb_path.into(),
+            device_id: None,
+        }
+    }
+
+    pub fn with_device_id(mut self, device_id: impl Into<String>) -> Self {
+        self.device_id = Some(device_id.into());
+        self
+    }
+
+    pub fn adb_path(&self) -> &str {
+        &self.adb_path
+    }
+
+    fn build_command(&self) -> Command {
+        let mut cmd = Command::new(&self.adb_path);
+        if let Some(ref id) = self.device_id {
+            cmd.arg("-s").arg(id);
+        }
+        cmd
+    }
+
+    pub fn check_device_online(&self) -> Result<bool, AdbError> {
+        let mut cmd = Command::new(&self.adb_path);
+        cmd.arg("devices");
+
+        let output = cmd.output()?;
+        if !output.status.success() {
+            return Ok(false);
+        }
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let online = stdout.lines().skip(1).any(|line| {
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            parts.len() >= 2 && parts[1] == "device"
+        });
+
+        Ok(online)
+    }
+
+    pub fn install_apk(&self, apk_path: &Path) -> Result<String, AdbError> {
+        let mut cmd = self.build_command();
+        cmd.arg("install").arg("-r").arg("-g").arg(apk_path);
+
+        let output = cmd.output()?;
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+        if !output.status.success() || stdout.contains("Failure") {
+            return Err(AdbError::CommandFailed(format!("{}\n{}", stdout, stderr)));
+        }
+
+        Ok(stdout)
+    }
+
+    pub fn launch_app(&self, package_name: &str, activity_name: Option<&str>) -> Result<String, AdbError> {
+        let mut cmd = self.build_command();
+        cmd.arg("shell");
+
+        if let Some(act) = activity_name {
+            cmd.arg("am").arg("start").arg("-n").arg(format!("{}/{}", package_name, act));
+        } else {
+            // Fallback launch via monkey intent category
+            cmd.arg("monkey")
+                .arg("-p")
+                .arg(package_name)
+                .arg("-c")
+                .arg("android.intent.category.LAUNCHER")
+                .arg("1");
+        }
+
+        let output = cmd.output()?;
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+
+        if !output.status.success() {
+            return Err(AdbError::CommandFailed(stdout));
+        }
+
+        Ok(stdout)
+    }
+
+    pub fn get_installed_packages(&self) -> Result<Vec<String>, AdbError> {
+        let mut cmd = self.build_command();
+        cmd.arg("shell").arg("pm").arg("list").arg("packages");
+
+        let output = cmd.output()?;
+        if !output.status.success() {
+            return Err(AdbError::CommandFailed(String::from_utf8_lossy(&output.stderr).to_string()));
+        }
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let packages = stdout
+            .lines()
+            .filter_map(|line| line.strip_prefix("package:").map(|p| p.trim().to_string()))
+            .collect();
+
+        Ok(packages)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_adb_manager_builder() {
+        let mgr = AdbManager::new("adb").with_device_id("127.0.0.1:58526");
+        assert_eq!(mgr.adb_path(), "adb");
+        assert_eq!(mgr.device_id.as_deref(), Some("127.0.0.1:58526"));
+    }
+}
